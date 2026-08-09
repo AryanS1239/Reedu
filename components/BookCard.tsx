@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Book } from "lucide-react";
 import { useCartStore } from "@/lib/cartStore";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -17,10 +18,7 @@ export default function BookCard({ book }: { book: any }) {
 
   const isOwner = userId && book.owner_id === userId;
 
-  const image =
-    Array.isArray(book.image_urls) && book.image_urls.length > 0
-      ? book.image_urls[0]
-      : "/placeholder-book.png";
+  const hasImage = Array.isArray(book.image_urls) && book.image_urls.length > 0;
 
   async function handleDelete() {
     const confirmDelete = confirm("Are you sure you want to delete this listing?");
@@ -52,8 +50,15 @@ export default function BookCard({ book }: { book: any }) {
   }
 
   return (
-    <div className="bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 hover:scale-[1.02] transition">
-      <img src={image} alt={book.title} className="h-56 w-full object-cover" />
+    <div className="bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 hover:scale-[1.02] transition flex flex-col h-full">
+      {hasImage ? (
+        <img src={book.image_urls[0]} alt={book.title} className="h-56 w-full object-cover shrink-0" />
+      ) : (
+        <div className="h-56 w-full bg-zinc-800/30 flex flex-col items-center justify-center text-zinc-500 shrink-0">
+          <Book size={40} className="opacity-40 mb-2" />
+          <span className="text-xs font-medium uppercase tracking-wider">No Image</span>
+        </div>
+      )}
 
       <div className="p-4">
         {/* CATEGORY TAG */}

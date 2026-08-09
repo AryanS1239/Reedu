@@ -3,6 +3,22 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
+const EXAM_CATEGORIES = [
+  "JEE",
+  "NEET",
+  "UPSC",
+  "CAT",
+  "GATE",
+  "SSC",
+  "CLAT",
+  "NDA",
+  "CDS",
+  "RRB",
+  "IBPS",
+  "SBI PO",
+  "Other",
+];
+
 type Props = {
   initialData?: any;
   bookId?: string;
@@ -53,6 +69,7 @@ export default function ListingForm({ initialData, bookId }: Props) {
       price: Number(formData.get("price")),
       city: formData.get("city"),
       description: formData.get("description"),
+      exam_category: formData.get("exam_category") || null,
       image_urls,
     };
 
@@ -125,6 +142,19 @@ export default function ListingForm({ initialData, bookId }: Props) {
         rows={4}
         className="w-full px-4 py-3 rounded-lg bg-black/40 border border-white/10 text-white outline-none resize-none"
       />
+
+      <select
+        name="exam_category"
+        defaultValue={initialData?.exam_category ?? ""}
+        className="w-full px-4 py-3 rounded-lg bg-black/40 border border-white/10 text-white outline-none"
+      >
+        <option value="">Select exam category (optional)</option>
+        {EXAM_CATEGORIES.map((cat) => (
+          <option key={cat} value={cat}>
+            {cat}
+          </option>
+        ))}
+      </select>
 
       {/* Custom file upload */}
       <label className="block cursor-pointer">

@@ -3,18 +3,27 @@
 import Link from "next/link";
 import { ShoppingCart, User, Search } from "lucide-react";
 import { useCartStore } from "@/lib/cartStore";
-import { useSearchStore } from "@/lib/searchStore";
 import { supabase } from "@/lib/supabaseClient";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 
+/**
+ * Navbar — search now pushes ?q= to the URL (debounced 400 ms).
+ *
+ * Before: Zustand searchStore → home page filtered in React on ALL loaded books.
+ * After:  ?q= URL param → home page (RSC) reads searchParams and queries Supabase.
+ *
+ * This makes the initial server-rendered result correct for the search term.
+ * useSearchStore is left intact; this component no longer reads from it.
+ */
 export default function Navbar() {
   const items = useCartStore((s) => s.items);
   const count = items.reduce((a, b) => a + b.qty, 0);
 
-  const query = useSearchStore((s) => s.query);
-  const setQuery = useSearchStore((s) => s.setQuery);
-
+  const router = useRouter();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const isFirstRender = useRef(true);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -29,6 +38,23 @@ export default function Navbar() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Debounced URL push — skips on first mount to avoid spurious navigation
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const qs = inputValue.trim()
+        ? `?q=${encodeURIComponent(inputValue.trim())}`
+        : "";
+      router.push(`/${qs}`);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [inputValue, router]);
 
   return (
     <header className="sticky top-0 z-50 bg-black/80 backdrop-blur border-b border-white/10">
@@ -48,8 +74,8 @@ export default function Navbar() {
               className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
             />
             <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
               placeholder="Search by book name or author"
               className="w-full bg-zinc-900 border border-zinc-700 rounded-full pl-10 pr-4 py-2 text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
             />

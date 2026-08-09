@@ -1,22 +1,32 @@
-"use client";
+/**
+ * Home page — React Server Component.
+ *
+ * Before: "use client" + useEffect → fetch("/api/books")
+ *   → Zero SSR. Page was blank on first paint. Search ran entirely in React.
+ *
+ * After: Server Component.
+ *   → fetchBooks() runs server-side via supabaseAdmin before HTML is sent.
+ *   → searchParams.q is passed to the DB query (server-side text search).
+ *   → unstable_cache in lib/books.ts caches results for 60 s.
+ *   → export const revalidate = 60 makes Next.js also cache the full route.
+ *   → Interactive category filtering delegated to HomeClient (client component)
+ *     which receives the already-rendered books as a prop.
+ */
+import { fetchBooks } from "@/lib/books";
+import HomeClient from "@/components/HomeClient";
 
-import { useEffect, useState } from "react";
-import BookCard from "@/components/BookCard";
-import { useSearchStore } from "@/lib/searchStore";
+// Route-segment cache: Next.js caches this page's output for 60 s.
+// Combined with unstable_cache in fetchBooks, DB is hit at most once per minute
+// for identical search queries.
+export const revalidate = 60;
 
-export default function HomePage() {
-  const query = useSearchStore((s) => s.query.toLowerCase());
-  const [books, setBooks] = useState<any[]>([]);
-
-  useEffect(() => {
-    fetch("/api/books")
-      .then((res) => res.json())
-      .then((data) => setBooks(data || []));
-  }, []);
-
-  const filteredBooks = books.filter((b) =>
-    `${b.title} ${b.author}`.toLowerCase().includes(query)
-  );
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
+  const books = await fetchBooks({ q });
 
   return (
     <main className="px-6 lg:px-16">
@@ -25,12 +35,12 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
           <div>
             <h1 className="text-4xl lg:text-5xl font-bold text-white leading-tight">
-              Buy & Sell <span className="text-yellow-400">Used Books</span>
+              Buy &amp; Sell <span className="text-yellow-400">Used Books</span>
               <br />
               Easily
             </h1>
             <p className="mt-4 text-zinc-400 max-w-md">
-              Competitive exam books, college textbooks & notes — all at
+              Competitive exam books, college textbooks &amp; notes — all at
               student-friendly prices.
             </p>
 
@@ -62,17 +72,15 @@ export default function HomePage() {
       {/* RECENTLY ADDED */}
       <section id="recent" className="pb-20">
         <h2 className="text-xl font-semibold text-white mb-6">
-          Recently Added
+          {q ? `Results for "${q}"` : "Recently Added"}
         </h2>
 
-        {filteredBooks.length === 0 ? (
+        {books.length === 0 ? (
           <p className="text-zinc-400">No books found.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-            {filteredBooks.map((book) => (
-              <BookCard key={book.id} book={book} />
-            ))}
-          </div>
+          // HomeClient handles client-side category pill filtering on the SSR data.
+          // No round-trip needed for category changes since the set is already loaded.
+          <HomeClient books={books} />
         )}
       </section>
     </main>

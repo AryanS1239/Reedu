@@ -17,7 +17,7 @@ export default function HomeClient({ books }: { books: any[] }) {
       : books.filter((b) => b.exam_category === activeCategory);
 
   return (
-    <main className="px-8 py-10">
+    <div>
       {/* CATEGORY FILTER */}
       <CategoryFilter
         categories={categories}
@@ -31,6 +31,6 @@ export default function HomeClient({ books }: { books: any[] }) {
           <BookCard key={book.id} book={book} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }
